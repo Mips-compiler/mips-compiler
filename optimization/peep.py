@@ -44,7 +44,7 @@ def one_pass(lines):
             i += 1
             continue
 
-        # 2) ?????? ?? ?????? ??: addi $r,$r,0 ... add $r,$r,$zero
+         # 2) no-op arithmetic: addi $r,$r,0 / add $r,$r,$zero
         if (op in ("addi", "ori", "sll", "srl") and len(args) == 3
                 and args[0] == args[1] and args[2] == "0") or \
            (op in ("add", "sub", "or") and len(args) == 3
@@ -54,14 +54,14 @@ def one_pass(lines):
             i += 1
             continue
 
-        # 3) ???? ????? ???? ????
+        # 3) jump to the very next line
         if op == "j" and args and jumps_to_next(lines, i, args[0]):
             stats["jump_to_next"] += 1
             changed = True
             i += 1
             continue
 
-        # 4) sw ?? lw ?? ??? ???????
+         # 4) sw followed by lw from the same address
         if op == "sw" and len(args) == 2 and i + 1 < len(lines):
             op2, args2 = split(lines[i + 1].strip())
             if op2 == "lw" and len(args2) == 2 and args2[1] == args[1]:
