@@ -1,0 +1,11 @@
+int x;
+int y;
+x = 5;
+y = x + 1;
+if (y > 3) {
+    print(y);
+}
+if (x > 10) {
+    print(x);
+}
+print(x);
