@@ -5,19 +5,35 @@ import sys
 from lexer import tokenize, LexerError
 from parser import Parser, ParseError
 from codegen import CodeGen, CodegenError
+from optimization import cf, alg, dce, peep
+
+AST_PASSES = {"cf": cf, "alg": alg, "dce": dce}
+MIPS_PASSES = {"peep": peep}
 
 
-def compile_source(source, opts=None):
-    tokens = tokenize(source)
-    ast = Parser(tokens).parse_program()
+def parse_flags(opts):
+    if not opts or opts == "none":
+        return []
+    flags = [f.strip() for f in opts.split(",")]
+    for f in flags:
+        if f not in AST_PASSES and f not in MIPS_PASSES:
+            raise ValueError(f"unknown optimization '{f}'")
+    return flags
 
-    # (Part 2) ??? ?????? ??????? ??? AST ??? opts
 
-    gen = CodeGen()
-    asm = gen.generate(ast)
+def compile_source(source, opts="none"):
+    flags = parse_flags(opts)
+    ast = Parser(tokenize(source)).parse_program()
 
-    # (Part 2) ??? ?????? ??????? MIPS ??? opts
+    for name, mod in AST_PASSES.items():
+        if name in flags:
+            ast = mod.run(ast)
 
+    asm = CodeGen().generate(ast)
+
+    for name, mod in MIPS_PASSES.items():
+        if name in flags:
+            asm = mod.run(asm)
     return asm
 
 
@@ -30,10 +46,9 @@ def main():
 
     with open(args.input) as f:
         source = f.read()
-
     try:
         asm = compile_source(source, args.opt)
-    except (LexerError, ParseError, CodegenError) as e:
+    except (LexerError, ParseError, CodegenError, ValueError) as e:
         print("Error:", e)
         sys.exit(1)
 
