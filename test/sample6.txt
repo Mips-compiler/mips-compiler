@@ -1,0 +1,10 @@
+int a = 3;
+int b = 4;
+int t;
+int x;
+int y;
+t = a * b;
+x = 5;
+x = 7;
+y = x + 1;
+print(y);

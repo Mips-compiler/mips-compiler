@@ -1,0 +1,11 @@
+int u = 10;
+int i;
+int s = 0;
+int tmp;
+for (i = 0; i < 3; i = i + 1) {
+    tmp = i * 2;
+    tmp = i * 3;
+    s = s + tmp;
+    u = s + 100;
+}
+print(s);
