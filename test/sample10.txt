@@ -1,0 +1,7 @@
+int add(int a, int b) {
+    return a + b;
+}
+int x;
+x = add(3, 4);
+print(x);
+print(add(10, 20) * 2);

@@ -1,0 +1,9 @@
+int sq(int n) {
+    return n * n;
+}
+int a[3];
+int i;
+for (i = 0; i < 3; i = i + 1) {
+    a[i] = sq(i + 1);
+}
+print(a[0] + a[1] + a[2]);
