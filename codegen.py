@@ -8,15 +8,16 @@ class CodegenError(Exception):
 
 class CodeGen:
     def __init__(self):
-        self.data = []        # ??? .data
-        self.text = []        # ??? .text
+        self.data = []        # .data section
+        self.text = []        # .text section
         self.scalars = set()
         self.arrays = {}      # name -> size
         self.funcs = {}       # name -> FuncDef
         self.label_n = 0
-        self.reg_n = 0        # ????? ???????? ???????
+        self.reg_n = 0
+        self.cur_func = None
 
-    # ---------- ????? ----------
+    # ---------- helpers ----------
     def emit(self, line):
         self.text.append("    " + line)
 
@@ -28,7 +29,6 @@ class CodeGen:
         return f"{base}{self.label_n}"
 
     def new_reg(self):
-        # ?????? $t0..$t9 ????????? ???????? ??????? ?????
         r = f"$t{self.reg_n % 10}"
         self.reg_n += 1
         return r
@@ -49,14 +49,22 @@ class CodeGen:
         if name not in self.arrays:
             raise CodegenError(f"Line {line}: undeclared array '{name}'")
 
-    # ---------- ???? ?????? ----------
+    def resolve(self, name, line):
+        """Return the memory label for a variable (function parameter or global)."""
+        f = self.cur_func
+        if f is not None and name in f.params:
+            return f"{f.name}_{name}"
+        self.check_scalar(name, line)
+        return name
+
+    # ---------- entry point ----------
     def generate(self, program):
         funcs = [s for s in program.stmts if isinstance(s, FuncDef)]
         main_stmts = [s for s in program.stmts if not isinstance(s, FuncDef)]
         for f in funcs:
             self.funcs[f.name] = f
 
-        # ??????: ???? ????????? ???????????? ???????? ???? (???? ?????? ????)
+        # function parameters live in memory as globals: <func>_<param>
         for f in funcs:
             for p in f.params:
                 self.declare_scalar(f"{f.name}_{p}", f.line)
@@ -75,11 +83,10 @@ class CodeGen:
         out = [".data"] + ["    " + d for d in self.data] + self.text
         return "\n".join(out) + "\n"
 
-    # ---------- ?????? ----------
+    # ---------- functions ----------
     def func(self, f):
         self.cur_func = f
         self.label(f"func_{f.name}")
-        # ???? $ra
         self.emit("addi $sp, $sp, -4")
         self.emit("sw $ra, 0($sp)")
         for s in f.body:
@@ -89,7 +96,7 @@ class CodeGen:
         self.emit("jr $ra")
         self.cur_func = None
 
-    # ---------- ????? ----------
+    # ---------- statements ----------
     def stmt(self, s):
         if isinstance(s, VarDecl):
             self.declare_scalar(s.name, s.line)
@@ -120,7 +127,7 @@ class CodeGen:
         elif isinstance(s, Return):
             r = self.expr(s.expr)
             self.emit(f"move $v0, {r}")
-            self.emit(f"lw $ra, 0($sp)")
+            self.emit("lw $ra, 0($sp)")
             self.emit("addi $sp, $sp, 4")
             self.emit("jr $ra")
         else:
@@ -129,9 +136,9 @@ class CodeGen:
     def assign(self, s):
         t = s.target
         if isinstance(t, Var):
-            self.check_scalar(t.name, s.line)
+            label = self.resolve(t.name, s.line)
             r = self.expr(s.value)
-            self.emit(f"sw {r}, {t.name}")
+            self.emit(f"sw {r}, {label}")
         else:  # ArrayAccess
             self.check_array(t.name, s.line)
             idx = self.expr(t.index)
@@ -180,16 +187,16 @@ class CodeGen:
         self.emit(f"j {start}")
         self.label(end)
 
-    # ---------- ????????: ???? ??? ?????? ???? ??? ??????? ----------
+    # ---------- expressions: return the register holding the result ----------
     def expr(self, e):
         if isinstance(e, Const):
             r = self.new_reg()
             self.emit(f"li {r}, {e.value}")
             return r
         if isinstance(e, Var):
-            self.check_scalar(e.name, e.line)
+            label = self.resolve(e.name, e.line)
             r = self.new_reg()
-            self.emit(f"lw {r}, {e.name}")
+            self.emit(f"lw {r}, {label}")
             return r
         if isinstance(e, ArrayAccess):
             self.check_array(e.name, e.line)
@@ -257,11 +264,20 @@ class CodeGen:
             raise CodegenError(f"Line {e.line}: undefined function '{e.name}'")
         f = self.funcs[e.name]
         if len(e.args) != len(f.params):
-            raise CodegenError(f"Line {e.line}: '{e.name}' expects {len(f.params)} arguments")
+            raise CodegenError(
+                f"Line {e.line}: '{e.name}' expects {len(f.params)} arguments")
+        # evaluate the arguments and store them in the parameter variables
         for p, arg in zip(f.params, e.args):
             r = self.expr(arg)
             self.emit(f"sw {r}, {f.name}_{p}")
+        # save the temporaries: the callee may overwrite them
+        self.emit("addi $sp, $sp, -40")
+        for i in range(10):
+            self.emit(f"sw $t{i}, {i * 4}($sp)")
         self.emit(f"jal func_{e.name}")
+        for i in range(10):
+            self.emit(f"lw $t{i}, {i * 4}($sp)")
+        self.emit("addi $sp, $sp, 40")
         r = self.new_reg()
         self.emit(f"move {r}, $v0")
         return r
