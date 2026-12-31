@@ -1,0 +1,75 @@
+.data
+    a: .space 12
+    i: .word 0
+    y: .word 0
+.text
+.globl main
+main:
+    li $t0, 2
+    li $t1, 3
+    add $t2, $t0, $t1
+    li $t3, 4
+    mul $t4, $t2, $t3
+    li $t5, 6
+    sub $t6, $t4, $t5
+    sw $t6, y
+    li $t7, 0
+    sw $t7, i
+for1:
+    lw $t8, i
+    li $t9, 3
+    slt $t0, $t8, $t9
+    beq $t0, $zero, endfor2
+    lw $t1, i
+    lw $t2, i
+    li $t3, 10
+    li $t4, 4
+    sub $t5, $t3, $t4
+    mul $t6, $t2, $t5
+    sll $t7, $t1, 2
+    la $t8, a
+    add $t7, $t7, $t8
+    sw $t6, 0($t7)
+    lw $t9, i
+    li $t0, 1
+    add $t1, $t9, $t0
+    sw $t1, i
+    j for1
+endfor2:
+    li $t2, 2
+    sll $t3, $t2, 2
+    la $t4, a
+    add $t3, $t3, $t4
+    lw $t5, 0($t3)
+    move $a0, $t5
+    li $v0, 1
+    syscall
+    li $a0, 10
+    li $v0, 11
+    syscall
+    lw $t6, y
+    move $a0, $t6
+    li $v0, 1
+    syscall
+    li $a0, 10
+    li $v0, 11
+    syscall
+    li $t8, 8
+    li $t9, 3
+    slt $t0, $t9, $t8
+    beq $t0, $zero, telse3
+    li $t1, 100
+    move $t7, $t1
+    j tend4
+telse3:
+    li $t2, 200
+    move $t7, $t2
+tend4:
+    move $a0, $t7
+    li $v0, 1
+    syscall
+    li $a0, 10
+    li $v0, 11
+    syscall
+    li $v0, 10
+    syscall

@@ -1,0 +1,10 @@
+int a[3];
+int i;
+int y;
+y = (2 + 3) * 4 - 6;
+for (i = 0; i < 3; i = i + 1) {
+    a[i] = i * (10 - 4);
+}
+print(a[2]);
+print(y);
+print(8 > 3 ? 100 : 200);
