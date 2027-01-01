@@ -1,0 +1,62 @@
+.data
+    x: .word 0
+    w: .word 0
+    n: .word 0
+    y: .word 0
+    z: .word 0
+    k: .word 0
+.text
+.globl main
+main:
+    li $t0, 7
+    sw $t0, x
+    li $t1, 5
+    sw $t1, w
+    li $t2, 9
+    sw $t2, n
+    lw $t3, x
+    li $t4, 1
+    mul $t5, $t3, $t4
+    sw $t5, y
+    lw $t6, w
+    li $t7, 0
+    add $t8, $t6, $t7
+    sw $t8, z
+    lw $t9, n
+    lw $t0, n
+    sub $t1, $t9, $t0
+    sw $t1, k
+    lw $t2, y
+    move $a0, $t2
+    li $v0, 1
+    syscall
+    li $a0, 10
+    li $v0, 11
+    syscall
+    lw $t3, z
+    move $a0, $t3
+    li $v0, 1
+    syscall
+    li $a0, 10
+    li $v0, 11
+    syscall
+    lw $t4, k
+    move $a0, $t4
+    li $v0, 1
+    syscall
+    li $a0, 10
+    li $v0, 11
+    syscall
+    lw $t5, x
+    li $t6, 0
+    mul $t7, $t5, $t6
+    li $t8, 3
+    add $t9, $t7, $t8
+    move $a0, $t9
+    li $v0, 1
+    syscall
+    li $a0, 10
+    li $v0, 11
+    syscall
+    li $v0, 10
+    syscall

@@ -1,0 +1,58 @@
+.data
+    a: .space 16
+    i: .word 0
+    s: .word 0
+.text
+.globl main
+main:
+    li $t0, 0
+    sw $t0, s
+    li $t1, 0
+    sw $t1, i
+for1:
+    lw $t2, i
+    li $t3, 4
+    slt $t4, $t2, $t3
+    beq $t4, $zero, endfor2
+    lw $t5, i
+    lw $t6, i
+    sll $t7, $t5, 2
+    la $t8, a
+    add $t7, $t7, $t8
+    sw $t6, 0($t7)
+    lw $t9, i
+    li $t0, 1
+    add $t1, $t9, $t0
+    sw $t1, i
+    j for1
+endfor2:
+    li $t2, 0
+    sw $t2, i
+for3:
+    lw $t3, i
+    li $t4, 4
+    slt $t5, $t3, $t4
+    beq $t5, $zero, endfor4
+    lw $t6, s
+    lw $t7, i
+    sll $t8, $t7, 2
+    la $t9, a
+    add $t8, $t8, $t9
+    lw $t0, 0($t8)
+    add $t1, $t6, $t0
+    sw $t1, s
+    lw $t2, i
+    li $t3, 1
+    add $t4, $t2, $t3
+    sw $t4, i
+    j for3
+endfor4:
+    lw $t5, s
+    move $a0, $t5
+    li $v0, 1
+    syscall
+    li $a0, 10
+    li $v0, 11
+    syscall
+    li $v0, 10
+    syscall

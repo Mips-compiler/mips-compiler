@@ -1,0 +1,13 @@
+int x = 7;
+int w = 5;
+int n = 9;
+int y;
+int z;
+int k;
+y = x * 1;
+z = w + 0;
+k = n - n;
+print(y);
+print(z);
+print(k);
+print(x * 0 + 3);
